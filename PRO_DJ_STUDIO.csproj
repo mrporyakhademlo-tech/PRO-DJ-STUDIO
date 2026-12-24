@@ -5,7 +5,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>PRO_DJ_STUDIO</AssemblyName>
+    <AssemblyName>DJTAVALOD</AssemblyName>
     <RootNamespace>ProDjStudio</RootNamespace>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
