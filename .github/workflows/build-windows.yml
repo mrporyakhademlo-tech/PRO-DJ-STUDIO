@@ -1,4 +1,4 @@
-name: Build PRO DJ STUDIO
+name: Build DJTAVALOD
 
 on:
   workflow_dispatch:
@@ -21,5 +21,5 @@ jobs:
       - name: Upload EXE
         uses: actions/upload-artifact@v4
         with:
-          name: PRO-DJ-STUDIO-Windows
+          name: DJTAVALOD-Windows
           path: publish/
