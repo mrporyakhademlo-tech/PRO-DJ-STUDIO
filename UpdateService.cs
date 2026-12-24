@@ -36,6 +36,8 @@ internal static class UpdateService
         var root = document.RootElement;
         var tag = root.GetProperty("tag_name").GetString() ?? "";
         var versionText = tag.TrimStart('v', 'V');
+        // AssemblyVersion values are four-part (0.2.1.0); normalize three-part release tags.
+        if (versionText.Count(c => c == '.') == 2) versionText += ".0";
         if (!Version.TryParse(versionText, out var version)) return null;
 
         var installer = root.GetProperty("assets").EnumerateArray().FirstOrDefault(a =>
