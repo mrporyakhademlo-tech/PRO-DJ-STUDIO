@@ -1,5 +1,7 @@
 #define AppName "DJTAVALOD"
-#define AppVersion "0.2.0"
+#ifndef AppVersion
+  #define AppVersion "0.2.1"
+#endif
 #define AppPublisher "DJTAVALOD"
 #define AppExeName "DJTAVALOD.exe"
 
