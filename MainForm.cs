@@ -4,6 +4,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using NAudio.CoreAudioApi;
 using NAudio.Midi;
@@ -23,6 +24,8 @@ public sealed class MainForm : Form
     private readonly Label[] _trackLabels = new Label[4];
     private readonly Button[] _playButtons = new Button[4];
     private readonly TrackBar[] _gainSliders = new TrackBar[4];
+    private readonly Panel[] _waveformPanels = new Panel[4];
+    private readonly float[][] _waveformPeaks = new float[4][];
     private readonly ComboBox _midiCombo = new();
     private readonly ComboBox _audioCombo = new();
     private readonly ComboBox _learnCombo = new();
@@ -230,6 +233,7 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill, BackColor = Color.FromArgb(9, 17, 30),
             Margin = new Padding(0, 3, 0, 3)
         };
+        _waveformPanels[index] = waveform;
         waveform.Paint += (_, e) =>
         {
             var g = e.Graphics;
@@ -237,17 +241,24 @@ public sealed class MainForm : Form
             int mid = waveform.Height / 2;
             using var centerPen = new Pen(Color.FromArgb(55, 75, 96), 1);
             g.DrawLine(centerPen, 0, mid, waveform.Width, mid);
-            int bars = Math.Max(1, waveform.Width / 5);
-            for (int b = 0; b < bars; b++)
+            var peaks = _waveformPeaks[index];
+            if (peaks == null || peaks.Length == 0)
             {
-                double wave = Math.Abs(Math.Sin((b + 1) * (index + 2) * 0.19) * Math.Cos(b * 0.071));
-                int h = 4 + (int)(wave * (waveform.Height - 10));
-                using var brush = new SolidBrush(Color.FromArgb(190, accent));
-                g.FillRectangle(brush, b * 5 + 1, mid - h / 2, 3, h);
+                using var hintBrush = new SolidBrush(Color.FromArgb(190, 225, 235, 245));
+                using var hintFont = new Font("Segoe UI", 8, FontStyle.Regular);
+                g.DrawString("پس از بارگذاری آهنگ، شکل موج واقعی نمایش داده می‌شود", hintFont, hintBrush, 7, 3);
             }
-            using var labelBrush = new SolidBrush(Color.FromArgb(190, 225, 235, 245));
-            using var labelFont = new Font("Segoe UI", 8, FontStyle.Regular);
-            g.DrawString("نمای موج آزمایشی", labelFont, labelBrush, 7, 3);
+            else
+            {
+                int stride = Math.Max(1, peaks.Length / Math.Max(1, waveform.Width));
+                using var waveBrush = new SolidBrush(Color.FromArgb(205, accent));
+                for (int x = 0; x < waveform.Width; x++)
+                {
+                    int p = Math.Min(peaks.Length - 1, x * stride);
+                    int h = Math.Max(2, (int)(peaks[p] * (waveform.Height - 8)));
+                    g.FillRectangle(waveBrush, x, mid - h / 2, 1, h);
+                }
+            }
         };
         layout.Controls.Add(waveform, 0, 1);
 
@@ -359,11 +370,58 @@ public sealed class MainForm : Form
             _decks[index].Load(dialog.FileName);
             _trackLabels[index].Text = Path.GetFileName(dialog.FileName);
             _playButtons[index].Text = "پخش";
+            _waveformPeaks[index] = Array.Empty<float>();
+            _waveformPanels[index].Invalidate();
+            _trackLabels[index].Text = Path.GetFileName(dialog.FileName) + " — در حال تحلیل موج";
+            _ = Task.Run(() => BuildWaveform(dialog.FileName)).ContinueWith(task =>
+            {
+                if (IsDisposed || !IsHandleCreated) return;
+                BeginInvoke(new Action(() =>
+                {
+                    if (task.Status == TaskStatus.RanToCompletion)
+                    {
+                        _waveformPeaks[index] = task.Result;
+                        _trackLabels[index].Text = Path.GetFileName(dialog.FileName);
+                        _waveformPanels[index].Invalidate();
+                    }
+                    else
+                    {
+                        _trackLabels[index].Text = Path.GetFileName(dialog.FileName) + " — تحلیل موج ناموفق بود";
+                    }
+                }));
+            });
         }
         catch (Exception ex)
         {
             MessageBox.Show(this, ex.Message, "بارگذاری آهنگ ناموفق بود", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+    }
+
+    private static float[] BuildWaveform(string path)
+    {
+        const int bucketCount = 2400;
+        var peaks = new float[bucketCount];
+        using var reader = new AudioFileReader(path);
+        int channels = Math.Max(1, reader.WaveFormat.Channels);
+        long estimatedSamples = Math.Max(1L,
+            (long)(reader.TotalTime.TotalSeconds * reader.WaveFormat.SampleRate * channels));
+        var buffer = new float[16384];
+        long samplePosition = 0;
+        int read;
+        while ((read = reader.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            for (int i = 0; i < read; i++)
+            {
+                int bucket = (int)Math.Min(bucketCount - 1,
+                    samplePosition * bucketCount / estimatedSamples);
+                float amplitude = Math.Abs(buffer[i]);
+                if (amplitude > peaks[bucket]) peaks[bucket] = amplitude;
+                samplePosition++;
+            }
+        }
+        for (int i = 0; i < peaks.Length; i++)
+            peaks[i] = Math.Clamp((float)Math.Sqrt(peaks[i]), 0.025f, 1f);
+        return peaks;
     }
 
     private void ToggleDeck(int index)
