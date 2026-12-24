@@ -1,0 +1,13 @@
+DDJ-T1 test checklist
+=====================
+[ ] Install official Pioneer DDJ-T1 driver (if required for this Windows version)
+[ ] Connect DDJ-T1 directly over USB
+[ ] Confirm DDJ-T1 appears in MIDI INPUT list
+[ ] Connect MIDI and verify incoming messages in MIDI monitor
+[ ] Learn Play/Cue/Cue Return for each intended deck/layer
+[ ] Confirm jog messages and identify relative/absolute encoding (not yet mapped)
+[ ] Confirm audio output appears in Windows playback devices
+[ ] Select DDJ-T1 audio output and test at low volume
+[ ] Verify master output
+[ ] Verify headphone output separately (not implemented in this prototype)
+[ ] Test all controls before any live performance
