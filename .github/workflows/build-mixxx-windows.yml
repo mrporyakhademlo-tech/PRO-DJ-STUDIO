@@ -1,0 +1,52 @@
+name: Build DJTAVALOD from Mixxx source
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [mixxx-base]
+    paths:
+      - '.github/workflows/build-mixxx-windows.yml'
+      - 'scripts/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build-mixxx:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - name: Checkout DJTAVALOD wrapper
+        uses: actions/checkout@v4
+      - name: Checkout official Mixxx 2.6.1 source
+        uses: actions/checkout@v4
+        with:
+          repository: mixxxdj/mixxx
+          ref: 2.6.1
+          path: vendor/mixxx
+          submodules: recursive
+      - name: Configure Visual Studio developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Download Mixxx Windows build dependencies
+        shell: cmd
+        run: vendor\mixxx\tools\windows_buildenv.bat
+      - name: Configure Mixxx
+        shell: pwsh
+        run: |
+          $env:MIXXX_DEPS = (Get-ChildItem vendor/mixxx/buildenv -Directory | Where-Object Name -Match 'deps' | Select-Object -First 1).FullName
+          $env:VCPKG_TOOLCHAIN = (Get-ChildItem vendor/mixxx/buildenv -Recurse -Filter vcpkg.cmake | Select-Object -First 1).FullName
+          if (-not $env:MIXXX_DEPS -or -not $env:VCPKG_TOOLCHAIN) { throw 'Mixxx build environment was not found after windows_buildenv.bat.' }
+          cmake -S vendor/mixxx -B vendor/mixxx/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_TOOLCHAIN" -DVCPKG_TARGET_TRIPLET=x64-windows-release -DMIXXX_VCPKG_ROOT="$env:MIXXX_DEPS" -DCPACK_GENERATOR=WIX
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build Mixxx
+        run: cmake --build vendor/mixxx/build --config Release --parallel 2
+      - name: Package install tree
+        run: cmake --install vendor/mixxx/build --config Release --prefix "$env:GITHUB_WORKSPACE\dist\DJTAVALOD"
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: DJTAVALOD-Mixxx-Windows-x64
+          path: dist/DJTAVALOD
+          if-no-files-found: error
