@@ -34,11 +34,11 @@ public sealed class MainForm : Form
     private string? _learnTarget;
     private readonly string _mappingPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "PRO DJ STUDIO", "ddj-t1-midi-map.json");
+        "DJTAVALOD", "ddj-t1-midi-map.json");
 
     public MainForm()
     {
-        Text = "PRO DJ STUDIO — Pioneer DDJ-T1 Edition";
+        Text = "DJTAVALOD — نسخه کنترلر پایونیر";
         MinimumSize = new Size(1080, 720);
         Size = new Size(1240, 820);
         BackColor = Color.FromArgb(11, 18, 32);
@@ -73,12 +73,12 @@ public sealed class MainForm : Form
         var header = new Panel { Dock = DockStyle.Fill };
         var logo = new Label
         {
-            Text = "PRO DJ STUDIO", Font = new Font("Segoe UI", 22, FontStyle.Bold),
+            Text = "DJTAVALOD", Font = new Font("Segoe UI", 22, FontStyle.Bold),
             ForeColor = Color.FromArgb(32, 214, 162), AutoSize = true, Location = new Point(4, 8)
         };
         var edition = new Label
         {
-            Text = "PIONEER DDJ-T1 EDITION  •  FOUR DECK",
+            Text = "پشتیبانی کنترلر پایونیر  •  چهار دک",
             ForeColor = Color.LightGray, AutoSize = true, Location = new Point(260, 22)
         };
         header.Controls.Add(logo);
@@ -104,7 +104,7 @@ public sealed class MainForm : Form
 
         var devices = new GroupBox
         {
-            Text = "DEVICE CONNECTION", Dock = DockStyle.Fill,
+            Text = "اتصال دستگاه‌ها", Dock = DockStyle.Fill,
             ForeColor = Color.White, Padding = new Padding(10)
         };
         var deviceGrid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 3 };
@@ -113,21 +113,21 @@ public sealed class MainForm : Form
         deviceGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110));
         deviceGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
 
-        AddDeviceRow(deviceGrid, 0, "MIDI INPUT", _midiCombo, "AUDIO OUTPUT", _audioCombo);
-        var midiRefresh = MakeButton("Refresh MIDI");
+        AddDeviceRow(deviceGrid, 0, "ورودی کنترلر", _midiCombo, "خروجی صدا", _audioCombo);
+        var midiRefresh = MakeButton("تازه‌سازی کنترلر");
         midiRefresh.Click += (_, _) => EnumerateMidiDevices();
-        var midiConnect = MakeButton("Connect MIDI");
+        var midiConnect = MakeButton("اتصال کنترلر");
         midiConnect.Click += (_, _) => ConnectMidi();
-        var audioRefresh = MakeButton("Refresh audio");
+        var audioRefresh = MakeButton("تازه‌سازی صدا");
         audioRefresh.Click += (_, _) => EnumerateAudioDevices();
-        var audioConnect = MakeButton("Use output");
+        var audioConnect = MakeButton("فعال‌سازی خروجی");
         audioConnect.Click += (_, _) => StartAudioOutput();
         deviceGrid.Controls.Add(midiRefresh, 1, 1);
         deviceGrid.Controls.Add(midiConnect, 1, 2);
         deviceGrid.Controls.Add(audioRefresh, 3, 1);
         deviceGrid.Controls.Add(audioConnect, 3, 2);
-        _midiStatus.Text = "MIDI: not connected";
-        _audioStatus.Text = "Audio: not started";
+        _midiStatus.Text = "کنترلر: متصل نیست";
+        _audioStatus.Text = "صدا: شروع نشده";
         _midiStatus.ForeColor = Color.Khaki;
         _audioStatus.ForeColor = Color.Khaki;
         deviceGrid.Controls.Add(_midiStatus, 0, 1);
@@ -138,7 +138,7 @@ public sealed class MainForm : Form
 
         var bottom = new GroupBox
         {
-            Text = "MIDI LEARN / INPUT MONITOR", Dock = DockStyle.Fill,
+            Text = "یادگیری کنترل‌ها / نمایش ورودی", Dock = DockStyle.Fill,
             ForeColor = Color.White, Padding = new Padding(10)
         };
         var bottomLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2 };
@@ -149,12 +149,12 @@ public sealed class MainForm : Form
         _learnCombo.Dock = DockStyle.Fill;
         foreach (var action in LearnActions()) _learnCombo.Items.Add(action);
         _learnCombo.SelectedIndex = 0;
-        var learnButton = MakeButton("LEARN NEXT MIDI CONTROL");
+        var learnButton = MakeButton("یادگیری کنترل بعدی");
         learnButton.Click += (_, _) =>
         {
             _learnTarget = _learnCombo.SelectedItem?.ToString();
             if (_learnTarget != null)
-                _midiStatus.Text = "MIDI: move control for " + _learnTarget;
+                _midiStatus.Text = "کنترلر: کنترل را حرکت دهید برای " + _learnTarget;
         };
         var learnRow = new FlowLayoutPanel { Dock = DockStyle.Fill };
         learnRow.Controls.Add(_learnCombo);
@@ -194,28 +194,28 @@ public sealed class MainForm : Form
         };
         var title = new Label
         {
-            Text = "DECK " + deckName, Font = new Font("Segoe UI", 16, FontStyle.Bold),
+            Text = "دک " + deckName, Font = new Font("Segoe UI", 16, FontStyle.Bold),
             ForeColor = new[] { Color.DeepSkyBlue, Color.Violet, Color.MediumSeaGreen, Color.Orange }[index],
             AutoSize = true, Location = new Point(12, 10)
         };
         _trackLabels[index] = new Label
         {
-            Text = "No track loaded", ForeColor = Color.Gainsboro, AutoEllipsis = true,
+            Text = "آهنگی بارگذاری نشده", ForeColor = Color.Gainsboro, AutoEllipsis = true,
             Location = new Point(14, 48), Size = new Size(480, 28)
         };
-        var load = MakeButton("LOAD");
+        var load = MakeButton("بارگذاری");
         load.Location = new Point(14, 85);
         load.Click += (_, _) => LoadTrack(index);
-        _playButtons[index] = MakeButton("PLAY");
+        _playButtons[index] = MakeButton("پخش");
         _playButtons[index].Location = new Point(105, 85);
         _playButtons[index].Click += (_, _) => ToggleDeck(index);
-        var cue = MakeButton("SET CUE");
+        var cue = MakeButton("ثبت نقطه شروع");
         cue.Location = new Point(196, 85);
         cue.Click += (_, _) => _decks[index].SetCue();
-        var cueReturn = MakeButton("CUE RETURN");
+        var cueReturn = MakeButton("بازگشت به نقطه شروع");
         cueReturn.Location = new Point(287, 85);
         cueReturn.Click += (_, _) => _decks[index].ReturnCue();
-        var gainLabel = new Label { Text = "CHANNEL LEVEL", ForeColor = Color.LightGray, Location = new Point(14, 135), AutoSize = true };
+        var gainLabel = new Label { Text = "بلندی صدای کانال", ForeColor = Color.LightGray, Location = new Point(14, 135), AutoSize = true };
         _gainSliders[index] = new TrackBar
         {
             Minimum = 0, Maximum = 100, Value = 80, TickFrequency = 10,
@@ -242,7 +242,7 @@ public sealed class MainForm : Form
         for (int i = 0; i < 4; i++)
         {
             string d = ((char)('A' + i)).ToString();
-            yield return $"PLAY_{d}";
+            yield return $"پخش_{d}";
             yield return $"CUE_{d}";
             yield return $"CUE_RETURN_{d}";
         }
@@ -252,26 +252,26 @@ public sealed class MainForm : Form
     {
         using var dialog = new OpenFileDialog
         {
-            Title = "Load audio into Deck " + (char)('A' + index),
-            Filter = "Audio files|*.wav;*.mp3;*.aiff;*.aif;*.flac;*.wma;*.mp4;*.m4a|All files|*.*"
+            Title = "بارگذاری آهنگ در دک " + (char)('A' + index),
+            Filter = "فایل‌های صوتی|*.wav;*.mp3;*.aiff;*.aif;*.flac;*.wma;*.mp4;*.m4a|همه فایل‌ها|*.*"
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         try
         {
             _decks[index].Load(dialog.FileName);
             _trackLabels[index].Text = Path.GetFileName(dialog.FileName);
-            _playButtons[index].Text = "PLAY";
+            _playButtons[index].Text = "پخش";
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Could not load track", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, ex.Message, "بارگذاری آهنگ ناموفق بود", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
     private void ToggleDeck(int index)
     {
         _decks[index].Toggle();
-        _playButtons[index].Text = _decks[index].IsPlaying ? "PAUSE" : "PLAY";
+        _playButtons[index].Text = _decks[index].IsPlaying ? "مکث" : "پخش";
     }
 
     private void EnumerateMidiDevices()
@@ -285,9 +285,9 @@ public sealed class MainForm : Form
                 _midiCombo.Items.Add($"{i}: {info.ProductName}");
             }
             if (_midiCombo.Items.Count > 0) _midiCombo.SelectedIndex = 0;
-            _midiStatus.Text = _midiCombo.Items.Count == 0 ? "MIDI: no input found" : $"MIDI: {_midiCombo.Items.Count} input(s) found";
+            _midiStatus.Text = _midiCombo.Items.Count == 0 ? "کنترلری پیدا نشد" : $"کنترلر: {_midiCombo.Items.Count} input(s) found";
         }
-        catch (Exception ex) { _midiStatus.Text = "MIDI: " + ex.Message; }
+        catch (Exception ex) { _midiStatus.Text = "کنترلر: " + ex.Message; }
     }
 
     private void ConnectMidi()
@@ -296,18 +296,18 @@ public sealed class MainForm : Form
         {
             _midiIn?.Stop();
             _midiIn?.Dispose();
-            if (_midiCombo.SelectedIndex < 0) throw new InvalidOperationException("No MIDI input selected.");
+            if (_midiCombo.SelectedIndex < 0) throw new InvalidOperationException("هیچ ورودی کنترلی انتخاب نشده است.");
             _midiIn = new MidiIn(_midiCombo.SelectedIndex);
             _midiIn.MessageReceived += MidiMessageReceived;
-            _midiIn.ErrorReceived += (_, e) => BeginInvoke(new Action(() => LogMidi("MIDI error: " + e.ToString())));
+            _midiIn.ErrorReceived += (_, e) => BeginInvoke(new Action(() => LogMidi("خطای کنترلر: " + e.ToString())));
             _midiIn.Start();
-            _midiStatus.Text = "MIDI: connected — move a control to test";
+            _midiStatus.Text = "کنترلر متصل است — یک دکمه را حرکت دهید";
             _midiStatus.ForeColor = Color.LightGreen;
         }
         catch (Exception ex)
         {
-            _midiStatus.Text = "MIDI: connection failed";
-            MessageBox.Show(this, ex.Message, "MIDI connection", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _midiStatus.Text = "اتصال کنترلر ناموفق بود";
+            MessageBox.Show(this, ex.Message, "اتصال کنترلر", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
@@ -324,7 +324,7 @@ public sealed class MainForm : Form
             if (_learnTarget != null)
             {
                 _mappings[key] = _learnTarget;
-                LogMidi($"Mapped {key} → {_learnTarget}");
+                LogMidi($"اختصاص داده شد {key} → {_learnTarget}");
                 _learnTarget = null;
                 SaveMappings();
                 return;
@@ -340,8 +340,8 @@ public sealed class MainForm : Form
         if (parts.Length < 2) return;
         int index = parts[^1][0] - 'A';
         if (index < 0 || index > 3) return;
-        if (action.StartsWith("PLAY_")) ToggleDeck(index);
-        else if (action.StartsWith("CUE_RETURN_")) { _decks[index].ReturnCue(); _playButtons[index].Text = "PLAY"; }
+        if (action.StartsWith("پخش_")) ToggleDeck(index);
+        else if (action.StartsWith("CUE_RETURN_")) { _decks[index].ReturnCue(); _playButtons[index].Text = "پخش"; }
         else if (action.StartsWith("CUE_")) _decks[index].SetCue();
     }
 
@@ -373,7 +373,7 @@ public sealed class MainForm : Form
             Directory.CreateDirectory(Path.GetDirectoryName(_mappingPath)!);
             File.WriteAllText(_mappingPath, JsonSerializer.Serialize(_mappings, new JsonSerializerOptions { WriteIndented = true }));
         }
-        catch (Exception ex) { LogMidi("Could not save MIDI profile: " + ex.Message); }
+        catch (Exception ex) { LogMidi("ذخیره تنظیمات کنترلر ناموفق بود: " + ex.Message); }
     }
 
     private void EnumerateAudioDevices()
@@ -391,28 +391,28 @@ public sealed class MainForm : Form
                 _audioCombo.Items.Add(device.FriendlyName);
             }
             if (_audioCombo.Items.Count > 0) _audioCombo.SelectedIndex = 0;
-            _audioStatus.Text = _audioCombo.Items.Count == 0 ? "Audio: no output found" : $"Audio: {_audioCombo.Items.Count} output(s) found";
+            _audioStatus.Text = _audioCombo.Items.Count == 0 ? "خروجی صدا پیدا نشد" : $"صدا: {_audioCombo.Items.Count} output(s) found";
         }
-        catch (Exception ex) { _audioStatus.Text = "Audio: " + ex.Message; }
+        catch (Exception ex) { _audioStatus.Text = "صدا: " + ex.Message; }
     }
 
     private void StartAudioOutput()
     {
         try
         {
-            if (_audioCombo.SelectedIndex < 0) throw new InvalidOperationException("Select an audio output device.");
+            if (_audioCombo.SelectedIndex < 0) throw new InvalidOperationException("یک خروجی صدا انتخاب کنید.");
             _output?.Stop();
             _output?.Dispose();
             _output = new WasapiOut(_audioDevices[_audioCombo.SelectedIndex], AudioClientShareMode.Shared, true, 80);
             _output.Init(_mixer);
             _output.Play();
-            _audioStatus.Text = "Audio: running — " + _audioCombo.SelectedItem;
+            _audioStatus.Text = "خروجی صدا فعال است — " + _audioCombo.SelectedItem;
             _audioStatus.ForeColor = Color.LightGreen;
         }
         catch (Exception ex)
         {
-            _audioStatus.Text = "Audio: could not start";
-            MessageBox.Show(this, ex.Message, "Audio output", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            _audioStatus.Text = "راه‌اندازی صدا ناموفق بود";
+            MessageBox.Show(this, ex.Message, "خروجی صدا", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
