@@ -1,25 +1,38 @@
-name: Build DJTAVALOD
+name: Build DJTAVALOD Installer
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
 
 jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Checkout
+      - name: دریافت کد
         uses: actions/checkout@v4
 
-      - name: Setup .NET
+      - name: آماده‌سازی دات‌نت
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
 
-      - name: Build Windows EXE
+      - name: ساخت برنامه ویندوز
         run: dotnet publish PRO_DJ_STUDIO.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 
-      - name: Upload EXE
+      - name: نصب ابزار ساخت نصب‌کننده
+        run: choco install innosetup --yes --no-progress
+
+      - name: ساخت فایل نصب DJTAVALOD
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "installer\DJTAVALOD.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: بارگذاری فایل نصب
         uses: actions/upload-artifact@v4
         with:
-          name: DJTAVALOD-Windows
-          path: publish/
+          name: DJTAVALOD-Setup-Windows
+          path: installer-output/DJTAVALOD-Setup.exe
