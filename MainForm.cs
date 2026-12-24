@@ -64,10 +64,10 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4,
             Padding = new Padding(14), BackColor = BackColor
         };
-        main.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
-        main.RowStyles.Add(new RowStyle(SizeType.Percent, 62));
-        main.RowStyles.Add(new RowStyle(SizeType.Absolute, 150));
-        main.RowStyles.Add(new RowStyle(SizeType.Percent, 38));
+        main.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+        main.RowStyles.Add(new RowStyle(SizeType.Percent, 70));
+        main.RowStyles.Add(new RowStyle(SizeType.Absolute, 104));
+        main.RowStyles.Add(new RowStyle(SizeType.Percent, 30));
         Controls.Add(main);
 
         var header = new Panel { Dock = DockStyle.Fill };
@@ -187,43 +187,141 @@ public sealed class MainForm : Form
     private Panel CreateDeckPanel(int index)
     {
         string deckName = ((char)('A' + index)).ToString();
+        Color accent = new[] { Color.DeepSkyBlue, Color.Violet, Color.MediumSeaGreen, Color.Orange }[index];
         var panel = new Panel
         {
-            Dock = DockStyle.Fill, Margin = new Padding(7), Padding = new Padding(12),
-            BackColor = Color.FromArgb(20, 32, 49), BorderStyle = BorderStyle.FixedSingle
+            Dock = DockStyle.Fill, Margin = new Padding(6), Padding = new Padding(10),
+            BackColor = Color.FromArgb(18, 29, 46), BorderStyle = BorderStyle.FixedSingle
         };
+        var layout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3,
+            BackColor = panel.BackColor, Padding = new Padding(2)
+        };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        panel.Controls.Add(layout);
+
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = panel.BackColor };
         var title = new Label
         {
-            Text = "دک " + deckName, Font = new Font("Segoe UI", 16, FontStyle.Bold),
-            ForeColor = new[] { Color.DeepSkyBlue, Color.Violet, Color.MediumSeaGreen, Color.Orange }[index],
-            AutoSize = true, Location = new Point(12, 10)
+            Text = "دک " + deckName, Font = new Font("Segoe UI", 15, FontStyle.Bold),
+            ForeColor = accent, AutoSize = true, Location = new Point(2, 1)
         };
         _trackLabels[index] = new Label
         {
-            Text = "آهنگی بارگذاری نشده", ForeColor = Color.Gainsboro, AutoEllipsis = true,
-            Location = new Point(14, 48), Size = new Size(480, 28)
+            Text = "هنوز آهنگی بارگذاری نشده", ForeColor = Color.Gainsboro,
+            AutoEllipsis = true, TextAlign = ContentAlignment.MiddleRight,
+            Location = new Point(100, 2), Size = new Size(330, 25),
+            Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
         };
-        var load = MakeButton("بارگذاری");
-        load.Location = new Point(14, 85);
+        var load = MakeButton("انتخاب آهنگ");
+        load.Size = new Size(105, 28);
+        load.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        load.Location = new Point(Math.Max(110, panel.Width - 125), 0);
         load.Click += (_, _) => LoadTrack(index);
-        _playButtons[index] = MakeButton("پخش");
-        _playButtons[index].Location = new Point(105, 85);
-        _playButtons[index].Click += (_, _) => ToggleDeck(index);
-        var cue = MakeButton("ثبت نقطه شروع");
-        cue.Location = new Point(196, 85);
+        header.Resize += (_, _) => load.Location = new Point(header.ClientSize.Width - load.Width, 0);
+        header.Controls.AddRange(new Control[] { title, _trackLabels[index], load });
+        layout.Controls.Add(header, 0, 0);
+
+        var waveform = new Panel
+        {
+            Dock = DockStyle.Fill, BackColor = Color.FromArgb(9, 17, 30),
+            Margin = new Padding(0, 3, 0, 3)
+        };
+        waveform.Paint += (_, e) =>
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            int mid = waveform.Height / 2;
+            using var centerPen = new Pen(Color.FromArgb(55, 75, 96), 1);
+            g.DrawLine(centerPen, 0, mid, waveform.Width, mid);
+            int bars = Math.Max(1, waveform.Width / 5);
+            for (int b = 0; b < bars; b++)
+            {
+                double wave = Math.Abs(Math.Sin((b + 1) * (index + 2) * 0.19) * Math.Cos(b * 0.071));
+                int h = 4 + (int)(wave * (waveform.Height - 10));
+                using var brush = new SolidBrush(Color.FromArgb(190, accent));
+                g.FillRectangle(brush, b * 5 + 1, mid - h / 2, 3, h);
+            }
+            using var labelBrush = new SolidBrush(Color.FromArgb(190, 225, 235, 245));
+            using var labelFont = new Font("Segoe UI", 8, FontStyle.Regular);
+            g.DrawString("نمای موج آزمایشی", labelFont, labelBrush, 7, 3);
+        };
+        layout.Controls.Add(waveform, 0, 1);
+
+        var controls = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false, AutoScroll = true, BackColor = panel.BackColor,
+            Padding = new Padding(0, 3, 0, 0)
+        };
+        var jog = new Panel
+        {
+            Size = new Size(82, 82), Margin = new Padding(4, 2, 10, 2),
+            BackColor = Color.FromArgb(10, 18, 30)
+        };
+        jog.Paint += (_, e) =>
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using var outer = new Pen(accent, 3);
+            using var inner = new Pen(Color.FromArgb(75, 95, 118), 2);
+            using var fill = new SolidBrush(Color.FromArgb(27, 40, 58));
+            g.FillEllipse(fill, 3, 3, 76, 76);
+            g.DrawEllipse(outer, 3, 3, 76, 76);
+            g.DrawEllipse(inner, 15, 15, 52, 52);
+            g.DrawLine(inner, 41, 8, 41, 20);
+            using var font = new Font("Segoe UI", 8, FontStyle.Bold);
+            using var textBrush = new SolidBrush(Color.WhiteSmoke);
+            var textSize = g.MeasureString("چرخ", font);
+            g.DrawString("چرخ", font, textBrush, 41 - textSize.Width / 2, 36);
+        };
+        controls.Controls.Add(jog);
+
+        var buttonColumn = new FlowLayoutPanel
+        {
+            Size = new Size(190, 78), Margin = new Padding(0, 4, 8, 0),
+            FlowDirection = FlowDirection.LeftToRight, WrapContents = true,
+            BackColor = panel.BackColor
+        };
+        var play = MakeButton("پخش");
+        play.Size = new Size(88, 32);
+        _playButtons[index] = play;
+        play.Click += (_, _) => ToggleDeck(index);
+        var cue = MakeButton("ثبت نقطه");
+        cue.Size = new Size(88, 32);
         cue.Click += (_, _) => _decks[index].SetCue();
-        var cueReturn = MakeButton("بازگشت به نقطه شروع");
-        cueReturn.Location = new Point(287, 85);
-        cueReturn.Click += (_, _) => _decks[index].ReturnCue();
-        var gainLabel = new Label { Text = "بلندی صدای کانال", ForeColor = Color.LightGray, Location = new Point(14, 135), AutoSize = true };
+        var cueReturn = MakeButton("بازگشت");
+        cueReturn.Size = new Size(88, 32);
+        cueReturn.Click += (_, _) => { _decks[index].ReturnCue(); _playButtons[index].Text = "پخش"; };
+        var loop = MakeButton("حلقه");
+        loop.Size = new Size(88, 32);
+        loop.Enabled = false;
+        buttonColumn.Controls.AddRange(new Control[] { play, cue, cueReturn, loop });
+        controls.Controls.Add(buttonColumn);
+
+        var gainColumn = new Panel
+        {
+            Size = new Size(150, 78), Margin = new Padding(4, 2, 2, 0),
+            BackColor = panel.BackColor
+        };
+        var gainLabel = new Label
+        {
+            Text = "بلندی صدای دک", ForeColor = Color.LightGray,
+            AutoSize = true, Location = new Point(2, 0)
+        };
         _gainSliders[index] = new TrackBar
         {
-            Minimum = 0, Maximum = 100, Value = 80, TickFrequency = 10,
-            Location = new Point(14, 157), Size = new Size(390, 40)
+            Minimum = 0, Maximum = 100, Value = 80, TickFrequency = 20,
+            Location = new Point(0, 20), Size = new Size(145, 42), BackColor = panel.BackColor
         };
         int deckIndex = index;
         _gainSliders[index].ValueChanged += (_, _) => _decks[deckIndex].Gain = _gainSliders[deckIndex].Value / 100f;
-        panel.Controls.AddRange(new Control[] { title, _trackLabels[index], load, _playButtons[index], cue, cueReturn, gainLabel, _gainSliders[index] });
+        gainColumn.Controls.AddRange(new Control[] { gainLabel, _gainSliders[index] });
+        controls.Controls.Add(gainColumn);
+        layout.Controls.Add(controls, 0, 2);
         return panel;
     }
 
