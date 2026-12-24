@@ -97,12 +97,13 @@ public sealed class MainForm : Form
     {
         var main = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4,
+            Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5,
             Padding = new Padding(14), BackColor = BackColor
         };
         main.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
         main.RowStyles.Add(new RowStyle(SizeType.Percent, 70));
         main.RowStyles.Add(new RowStyle(SizeType.Absolute, 104));
+        main.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
         main.RowStyles.Add(new RowStyle(SizeType.Percent, 30));
         Controls.Add(main);
 
@@ -179,6 +180,20 @@ public sealed class MainForm : Form
         devices.Controls.Add(deviceGrid);
         main.Controls.Add(devices, 0, 2);
 
+        var crossfaderPanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(18, 29, 46), Padding = new Padding(12, 4, 12, 2) };
+        var crossfaderLabel = new Label { Text = "کراس‌فیدر  •  چپ: دک‌های A/B     راست: دک‌های C/D", ForeColor = Color.Gainsboro, AutoSize = true, Location = new Point(8, 8) };
+        var crossfader = new TrackBar { Minimum = 0, Maximum = 100, Value = 50, TickFrequency = 10, Width = 330, Height = 42, Anchor = AnchorStyles.Top | AnchorStyles.Right, Location = new Point(crossfaderPanel.ClientSize.Width - 340, 2), BackColor = crossfaderPanel.BackColor };
+        crossfader.Scroll += (_, _) =>
+        {
+            float position = crossfader.Value / 100f;
+            for (int i = 0; i < _decks.Length; i++)
+                _decks[i].CrossfadeVolume = i < 2 ? Math.Clamp(1f - position, 0f, 1f) : Math.Clamp(position, 0f, 1f);
+        };
+        crossfaderPanel.Resize += (_, _) => crossfader.Location = new Point(crossfaderPanel.ClientSize.Width - crossfader.Width - 8, 2);
+        crossfaderPanel.Controls.Add(crossfaderLabel);
+        crossfaderPanel.Controls.Add(crossfader);
+        main.Controls.Add(crossfaderPanel, 0, 3);
+
         var bottom = new GroupBox
         {
             Text = "یادگیری کنترل‌ها / نمایش ورودی", Dock = DockStyle.Fill,
@@ -212,7 +227,7 @@ public sealed class MainForm : Form
         bottomLayout.Controls.Add(_midiLog, 0, 1);
         bottomLayout.SetColumnSpan(_midiLog, 2);
         bottom.Controls.Add(bottomLayout);
-        main.Controls.Add(bottom, 0, 3);
+        main.Controls.Add(bottom, 0, 4);
     }
 
     private void AddDeviceRow(TableLayoutPanel grid, int row, string left, Control leftControl, string right, Control rightControl)
@@ -630,7 +645,7 @@ internal sealed class Deck : IDisposable
     private DeckGate? _gate;
     private long _cuePosition;
     public bool IsPlaying => _gate?.Playing ?? false;
-    public float Gain { get => _gate?.Volume ?? 0; set { if (_gate != null) _gate.Volume = value; } }
+    public float Gain { get => _gate?.Volume ?? 0; set { if (_gate != null) _gate.Volume = value; } }\n    public float CrossfadeVolume { get => _gate?.CrossfadeVolume ?? 1f; set { if (_gate != null) _gate.CrossfadeVolume = value; } }
 
     public Deck(MixingSampleProvider mixer) => _mixer = mixer;
 
@@ -685,7 +700,7 @@ internal sealed class DeckGate : ISampleProvider
     private readonly ISampleProvider _source;
     public WaveFormat WaveFormat => _source.WaveFormat;
     public bool Playing { get; set; }
-    public float Volume { get; set; } = 0.8f;
+    public float Volume { get; set; } = 0.8f;\n    public float CrossfadeVolume { get; set; } = 1f;
 
     public DeckGate(ISampleProvider source) => _source = source;
 
@@ -697,7 +712,7 @@ internal sealed class DeckGate : ISampleProvider
             return count;
         }
         int read = _source.Read(buffer, offset, count);
-        for (int i = 0; i < read; i++) buffer[offset + i] *= Volume;
+        for (int i = 0; i < read; i++) buffer[offset + i] *= Volume * CrossfadeVolume;
         if (read < count)
         {
             Array.Clear(buffer, offset + read, count - read);
