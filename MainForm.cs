@@ -58,6 +58,39 @@ public sealed class MainForm : Form
         EnumerateMidiDevices();
 
         FormClosing += (_, _) => ShutdownAudioAndMidi();
+        Shown += async (_, _) => await CheckForUpdatesAsync(false);
+    }
+
+    private async Task CheckForUpdatesAsync(bool showUpToDate)
+    {
+        try
+        {
+            var update = await UpdateService.GetLatestAsync();
+            var current = typeof(MainForm).Assembly.GetName().Version ?? new Version(0, 0, 0);
+            if (update == null || update.Version <= current)
+            {
+                if (showUpToDate)
+                    MessageBox.Show(this, "برنامه به‌روز است.", "به‌روزرسانی DJTAVALOD",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            var answer = MessageBox.Show(this,
+                $"نسخه جدید {update.Version} منتشر شده است. نسخه فعلی: {current}\nآیا دانلود و نصب شود؟",
+                "به‌روزرسانی DJTAVALOD", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+            if (answer != DialogResult.Yes) return;
+
+            UseWaitCursor = true;
+            await UpdateService.DownloadAndInstallAsync(update);
+            Application.Exit();
+        }
+        catch (Exception ex)
+        {
+            if (showUpToDate)
+                MessageBox.Show(this, "بررسی یا دریافت به‌روزرسانی ناموفق بود:\n" + ex.Message,
+                    "به‌روزرسانی", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        finally { UseWaitCursor = false; }
     }
 
     private void BuildInterface()
@@ -86,6 +119,13 @@ public sealed class MainForm : Form
         };
         header.Controls.Add(logo);
         header.Controls.Add(edition);
+        var updateButton = MakeButton("بررسی به‌روزرسانی");
+        updateButton.Size = new Size(155, 34);
+        updateButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        updateButton.Location = new Point(Width - 210, 8);
+        updateButton.Click += async (_, _) => await CheckForUpdatesAsync(true);
+        header.Resize += (_, _) => updateButton.Location = new Point(header.ClientSize.Width - updateButton.Width - 8, 8);
+        header.Controls.Add(updateButton);
         main.Controls.Add(header, 0, 0);
 
         var decksGrid = new TableLayoutPanel
